@@ -60,7 +60,9 @@ export default function Home() {
   }, [code, selectedAlgorithm]);
 
   const generateTrace = useCallback(async () => {
-    if (!selectedAlgorithm) return;
+    if (!selectedAlgorithm || !userInput) {
+      return;
+    }
     setIsTracing(true);
     try {
       const parsedInput = JSON.parse(userInput);
@@ -82,7 +84,7 @@ export default function Home() {
     } finally {
       setIsTracing(false);
     }
-  }, [selectedAlgorithm, userInput, toast, selectedAlgorithm.code, selectedAlgorithm.language, selectedAlgorithm.traceGenerator]);
+  }, [selectedAlgorithm, userInput, toast]);
 
   useEffect(() => {
     generateTrace();
