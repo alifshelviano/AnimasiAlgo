@@ -311,11 +311,43 @@ function traceIsValid(s: string): ExecutionTrace {
   return { steps: trace, result: stack.length === 0 };
 }
 
+// --- Diameter of Binary Tree (Python) ---
+
+const diameterOfBinaryTreeCode = `class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+class Solution:
+    def diameterOfBinaryTree(self, root: Optional[TreeNode]) -> int:
+        self.diameter = 0
+        
+        def dfs(node):
+            if not node:
+                return 0
+            
+            left_height = dfs(node.left)
+            right_height = dfs(node.right)
+            
+            self.diameter = max(self.diameter, left_height + right_height)
+            
+            return 1 + max(left_height, right_height)
+
+        dfs(root)
+        return self.diameter`;
+
+// The traceGenerator for Python is handled by an AI flow.
+const placeholderTraceGenerator = (input: any): ExecutionTrace => {
+  return { steps: [], result: null };
+};
+
 
 export const algorithms: Algorithm[] = [
   {
     id: 'merge-intervals',
     name: 'Merge Intervals',
+    language: 'javascript',
     code: mergeIntervalsCode,
     complexity: { time: 'O(n log n)', space: 'O(n)' },
     defaultInput: '[[1,3],[2,6],[8,10],[15,18]]',
@@ -324,6 +356,7 @@ export const algorithms: Algorithm[] = [
   {
     id: 'max-subarray',
     name: 'Maximum Subarray',
+    language: 'javascript',
     code: maxSubarrayCode,
     complexity: { time: 'O(n)', space: 'O(1)' },
     defaultInput: '[-2,1,-3,4,-1,2,1,-5,4]',
@@ -332,6 +365,7 @@ export const algorithms: Algorithm[] = [
   {
     id: 'top-k-frequent',
     name: 'Top K Frequent Words',
+    language: 'javascript',
     code: topKFrequentCode,
     complexity: { time: 'O(n log n)', space: 'O(n)' },
     defaultInput: '{"words": ["i","love","leetcode","i","love","coding"], "k": 2}',
@@ -340,6 +374,7 @@ export const algorithms: Algorithm[] = [
   {
     id: 'two-sum',
     name: 'Two Sum',
+    language: 'javascript',
     code: twoSumCode,
     complexity: { time: 'O(n)', space: 'O(n)' },
     defaultInput: '{"nums": [2,7,11,15], "target": 9}',
@@ -348,9 +383,19 @@ export const algorithms: Algorithm[] = [
   {
     id: 'valid-parentheses',
     name: 'Valid Parentheses',
+    language: 'javascript',
     code: isValidCode,
     complexity: { time: 'O(n)', space: 'O(n)' },
     defaultInput: '"()[]{}"',
     traceGenerator: (input: string) => traceIsValid(input),
+  },
+  {
+    id: 'diameter-of-binary-tree',
+    name: 'Diameter of Binary Tree (Python)',
+    language: 'python',
+    code: diameterOfBinaryTreeCode,
+    complexity: { time: 'O(n)', space: 'O(n)' },
+    defaultInput: '{"root": [1,2,3,4,5]}', // Note: This is a simplified representation
+    traceGenerator: placeholderTraceGenerator,
   },
 ];

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { Algorithm, ExecutionTrace } from '@/lib/types';
 import { algorithms } from '@/lib/algorithms';
-import { getImportantVariables } from './actions';
+import { getImportantVariables, getPythonTrace } from './actions';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -16,6 +16,7 @@ import { CodeDisplay } from '@/components/code-display';
 import { Visualizer } from '@/components/visualizer';
 import { useToast } from '@/hooks/use-toast';
 import { Github } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export default function Home() {
   const [selectedAlgorithmId, setSelectedAlgorithmId] = useState<string>(
@@ -27,6 +28,10 @@ export default function Home() {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [importantVariables, setImportantVariables] = useState<string[]>([]);
   const [isLoadingAi, setIsLoadingAi] = useState(false);
+  const [executionTrace, setExecutionTrace] = useState<ExecutionTrace | null>(
+    null
+  );
+  const [isTracing, setIsTracing] = useState(false);
 
   const { toast } = useToast();
 
@@ -41,32 +46,52 @@ export default function Home() {
       setCode(selectedAlgorithm.code);
       setCurrentStep(0);
       setIsPlaying(false);
+      setExecutionTrace(null);
     }
   }, [selectedAlgorithm]);
-  
+
   useEffect(() => {
-    if (code) {
+    if (code && selectedAlgorithm) {
       setIsLoadingAi(true);
-      getImportantVariables(code)
+      getImportantVariables(code, selectedAlgorithm.language)
         .then(setImportantVariables)
         .finally(() => setIsLoadingAi(false));
     }
-  }, [code]);
+  }, [code, selectedAlgorithm]);
 
-  const executionTrace: ExecutionTrace | null = useMemo(() => {
-    if (!selectedAlgorithm) return null;
+  const generateTrace = useCallback(async () => {
+    if (!selectedAlgorithm) return;
+    setIsTracing(true);
     try {
       const parsedInput = JSON.parse(userInput);
-      return selectedAlgorithm.traceGenerator(parsedInput);
+      let trace;
+      if (selectedAlgorithm.language === 'python') {
+        trace = await getPythonTrace(selectedAlgorithm.code, userInput);
+      } else {
+        trace = selectedAlgorithm.traceGenerator(parsedInput);
+      }
+      setExecutionTrace(trace);
     } catch (error) {
-      return null;
+      console.error('Error generating trace:', error);
+      toast({
+        title: 'Invalid Input',
+        description: 'Please check the JSON input format.',
+        variant: 'destructive',
+      });
+      setExecutionTrace(null);
+    } finally {
+      setIsTracing(false);
     }
-  }, [selectedAlgorithm, userInput]);
+  }, [selectedAlgorithm, userInput, toast, selectedAlgorithm.code, selectedAlgorithm.language, selectedAlgorithm.traceGenerator]);
+
+  useEffect(() => {
+    generateTrace();
+  }, [generateTrace]);
 
   const handleAlgorithmChange = (id: string) => {
     setSelectedAlgorithmId(id);
   };
-  
+
   const handleUserInputChange = (value: string) => {
     setUserInput(value);
     setCurrentStep(0);
@@ -85,7 +110,7 @@ export default function Home() {
       setIsPlaying(false);
     }
   }, [currentStep, executionTrace]);
-  
+
   const handlePrev = () => {
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
@@ -103,7 +128,7 @@ export default function Home() {
       if (interval) clearInterval(interval);
     };
   }, [isPlaying, handleNext]);
-  
+
   const currentExecutionStep = executionTrace?.steps[currentStep];
 
   return (
@@ -118,7 +143,12 @@ export default function Home() {
               Visualize popular algorithms step-by-step.
             </p>
           </div>
-          <a href="https://github.com/firebase/genkit/tree/main/studio/samples/algorithm-animator" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
+          <a
+            href="https://github.com/firebase/genkit/tree/main/studio/samples/algorithm-animator"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-muted-foreground hover:text-primary transition-colors"
+          >
             <Github size={24} />
           </a>
         </header>
@@ -136,13 +166,18 @@ export default function Home() {
                   onAlgorithmChange={handleAlgorithmChange}
                 />
                 {selectedAlgorithm && (
-                  <ComplexityDisplay complexity={selectedAlgorithm.complexity} />
+                  <ComplexityDisplay
+                    complexity={selectedAlgorithm.complexity}
+                  />
                 )}
                 <Separator />
                 <InputEditor
                   value={userInput}
                   onValueChange={handleUserInputChange}
                 />
+                 <Button onClick={generateTrace} disabled={isTracing} className="w-full">
+                  {isTracing ? 'Analyzing...' : 'Analyze & Visualize'}
+                </Button>
                 <Controls
                   onPrev={handlePrev}
                   onNext={handleNext}
@@ -150,17 +185,18 @@ export default function Home() {
                   isPlaying={isPlaying}
                   setIsPlaying={setIsPlaying}
                   isFinished={
-                    !executionTrace || currentStep === executionTrace.steps.length - 1
+                    !executionTrace ||
+                    currentStep === executionTrace.steps.length - 1
                   }
                   isStart={currentStep === 0}
                 />
               </CardContent>
             </Card>
             <VariableDisplay
-                step={currentExecutionStep}
-                importantVariables={importantVariables}
-                isLoading={isLoadingAi}
-              />
+              step={currentExecutionStep}
+              importantVariables={importantVariables}
+              isLoading={isLoadingAi}
+            />
           </aside>
 
           <div className="lg:col-span-8 xl:col-span-9 space-y-6">

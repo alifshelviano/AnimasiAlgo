@@ -8,6 +8,7 @@ import { TopKVisualizer } from './visualizers/top-k-visualizer';
 import { TwoSumVisualizer } from './visualizers/two-sum-visualizer';
 import { ValidParenthesesVisualizer } from './visualizers/valid-parentheses-visualizer';
 import { PlaceholderVisualizer } from './visualizers/placeholder-visualizer';
+import { DiameterOfBinaryTreeVisualizer } from './visualizers/diameter-of-binary-tree-visualizer';
 
 interface VisualizerProps {
   algorithmId: string;
@@ -32,6 +33,8 @@ export function Visualizer({ algorithmId, step, trace }: VisualizerProps) {
         return <TwoSumVisualizer step={step} />;
       case 'valid-parentheses':
         return <ValidParenthesesVisualizer step={step} />;
+      case 'diameter-of-binary-tree':
+        return <DiameterOfBinaryTreeVisualizer step={step} />;
       default:
         return <PlaceholderVisualizer />;
     }

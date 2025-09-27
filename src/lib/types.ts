@@ -15,6 +15,7 @@ export type Algorithm = {
   id: string;
   name: string;
   code: string;
+  language: 'javascript' | 'python';
   complexity: {
     time: string;
     space: string;

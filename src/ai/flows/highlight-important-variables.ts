@@ -14,7 +14,8 @@ import {z} from 'genkit';
 const HighlightImportantVariablesInputSchema = z.object({
   code: z
     .string()
-    .describe('The Javascript code to analyze for important variables.'),
+    .describe('The code to analyze for important variables.'),
+  language: z.enum(['javascript', 'python']).describe('The programming language of the code.'),
 });
 export type HighlightImportantVariablesInput = z.infer<
   typeof HighlightImportantVariablesInputSchema
@@ -41,7 +42,7 @@ const prompt = ai.definePrompt({
   output: {schema: HighlightImportantVariablesOutputSchema},
   prompt: `You are an expert software engineer who can identify important variables in code.
 
-  Given the following Javascript code, identify the variables that are most important to understand the algorithm's logic.
+  Given the following {{language}} code, identify the variables that are most important to understand the algorithm's logic.
   These are typically variables that are used in comparisons, calculations, or that control the flow of the algorithm.
   Return a JSON array containing only the names of these variables.
 
