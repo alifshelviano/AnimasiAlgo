@@ -11,6 +11,14 @@ export function TwoSumVisualizer({ step }: TwoSumVisualizerProps) {
   const { nums, map } = step.data;
   const { i, complement } = step.variables;
 
+  if (!nums || !Array.isArray(nums)) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <p className="text-muted-foreground">Waiting for array data...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
