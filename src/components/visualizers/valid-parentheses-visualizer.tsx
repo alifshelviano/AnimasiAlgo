@@ -11,6 +11,14 @@ export function ValidParenthesesVisualizer({ step }: ValidParenthesesVisualizerP
   const { s, stack } = step.data;
   const { i } = step.variables;
 
+  if (typeof s !== 'string' || !Array.isArray(stack)) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <p className="text-muted-foreground">Waiting for input string...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex gap-8">
       <div className="flex-1">
