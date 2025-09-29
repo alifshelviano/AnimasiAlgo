@@ -3,70 +3,72 @@ import type { Algorithm, ExecutionTrace, ExecutionStep } from './types';
 // --- Merge Intervals ---
 
 const mergeIntervalsCode = `var merge = function(intervals) {
+    if (intervals.length === 0) {
+        return [];
+    }
     intervals.sort((a,b) => a[0] - b[0]);
     
-    const res = [];
-    let prev = intervals[0];
+    const res = [intervals[0]];
     
     for(let i = 1; i < intervals.length; i++){
-        if(intervals[i][0] <= prev[1]) {
-            prev[1] = Math.max(prev[1],intervals[i][1]);
+        const last = res[res.length - 1];
+        if(intervals[i][0] <= last[1]) {
+            last[1] = Math.max(last[1], intervals[i][1]);
         } else {
-            res.push(prev);
-            prev = intervals[i];
+            res.push(intervals[i]);
         }
     }
-    res.push(prev);
     return res;
 };`;
 
 function traceMergeIntervals(intervals: number[][]): ExecutionTrace {
   const trace: ExecutionStep[] = [];
-  if (intervals.length === 0) {
+  if (!intervals || intervals.length === 0) {
     return { steps: trace, result: [] };
   }
 
-  const addStep = (line: number, vars: object, action?: string) => {
+  const addStep = (line: number, vars: any, action?: string) => {
     trace.push({
       line,
       variables: { ...vars },
       data: {
         intervals: JSON.parse(JSON.stringify(intervals)),
-        result: JSON.parse(JSON.stringify((vars as any).res || [])),
+        result: JSON.parse(JSON.stringify(vars.res || [])),
       },
       highlightedLineContent: '',
       action,
     });
   };
+  
+  addStep(2, {}, 'Check if intervals array is empty');
+  if (intervals.length === 0) {
+    addStep(3, {}, 'Return empty array');
+    return { steps: trace, result: [] };
+  }
 
-  addStep(2, {}, 'Sort intervals by start time');
+  addStep(5, {}, 'Sort intervals by start time');
   intervals.sort((a,b) => a[0] - b[0]);
   
-  const res: number[][] = [];
-  addStep(4, { res }, 'Initialize result array');
-
-  let prev = intervals[0];
-  addStep(5, { res, prev }, 'Initialize prev with the first interval');
+  const res: number[][] = [intervals[0]];
+  addStep(7, { res }, 'Initialize result with the first interval');
   
-  addStep(7, { res, prev });
+  addStep(9, { res });
   for(let i = 1; i < intervals.length; i++){
-      addStep(7, { res, prev, i, current: intervals[i] }, `Start loop for interval [${intervals[i].join(', ')}]`);
-      addStep(8, { res, prev, i, current: intervals[i] }, `Check for overlap: ${intervals[i][0]} <= ${prev[1]}`);
-      if(intervals[i][0] <= prev[1]) {
-          addStep(9, { res, prev, i, current: intervals[i] }, `Merge: prev end becomes max(${prev[1]}, ${intervals[i][1]})`);
-          prev[1] = Math.max(prev[1],intervals[i][1]);
+      const current = intervals[i];
+      const last = res[res.length - 1];
+      addStep(9, { res, i, current, last }, `Start loop for interval [${current.join(', ')}]`);
+      
+      addStep(10, { res, i, current, last }, `Check for overlap: ${current[0]} <= ${last[1]}`);
+      if(current[0] <= last[1]) {
+          addStep(11, { res, i, current, last }, `Merge: last interval's end becomes max(${last[1]}, ${current[1]})`);
+          last[1] = Math.max(last[1], current[1]);
       } else {
-          addStep(11, { res, prev, i, current: intervals[i] }, 'No overlap, push prev to result');
-          res.push(prev);
-          addStep(12, { res, prev, i, current: intervals[i] }, `Update prev to current interval`);
-          prev = intervals[i];
+          addStep(13, { res, i, current, last }, 'No overlap, push current interval to result');
+          res.push(current);
       }
   }
 
-  addStep(15, { res, prev }, 'Push the last interval to result');
-  res.push(prev);
-
-  addStep(16, { res, prev }, 'Return final merged intervals');
+  addStep(16, { res }, 'Return final merged intervals');
   return { steps: trace, result: res };
 }
 
@@ -83,7 +85,7 @@ const maxSubarrayCode = `var maxSubArray = function (arr) {
 };`;
 
 function traceMaxSubarray(nums: number[]): ExecutionTrace {
-  if (nums.length === 0) return { steps: [], result: -Infinity };
+  if (!nums || nums.length === 0) return { steps: [], result: -Infinity };
 
   const trace: ExecutionStep[] = [];
   
@@ -128,100 +130,70 @@ const topKFrequentCode = `var topKFrequent = function (words, k) {
         map.set(words[i], (map.get(words[i])||0)+1);
     }
     
-    const bucket = [];
-    for(const [word, freq] of map) {
-        if(!bucket[freq]) {
-            bucket[freq] = []
-        };
-        bucket[freq].push(word);
-    }
-
-    const result = [];
-    for(let i=bucket.length-1; i>=0; i--) {
-        const bucketWords = bucket[i];
-        if(bucketWords){
-            bucketWords.sort();
-            for(let j=0;j<bucketWords.length;j++) {
-                result.push(bucketWords[j])
-                if(result.length === k) return result;
-            }
+    const sorted = Array.from(map.keys()).sort((a, b) => {
+        const freqA = map.get(a);
+        const freqB = map.get(b);
+        if (freqA !== freqB) {
+            return freqB - freqA;
         }
-    }
-    return result;
+        return a.localeCompare(b);
+    });
+
+    return sorted.slice(0, k);
 };`;
 
 function traceTopKFrequent(input: { words: string[]; k: number }): ExecutionTrace {
   const { words, k } = input;
   const trace: ExecutionStep[] = [];
-  const map = new Map<string, number>();
+  const freqMap = new Map<string, number>();
 
   const addStep = (line: number, vars: object, action?: string) => {
+    const data: any = {
+      words,
+      k,
+      freqMap: Object.fromEntries(freqMap),
+    };
+    if ((vars as any).sorted) {
+      data.sorted = (vars as any).sorted.map((word: string) => [word, freqMap.get(word)]);
+    }
     trace.push({
       line,
       variables: { ...vars },
-      data: {
-        words,
-        k,
-        map: Object.fromEntries(map),
-        bucket: (vars as any).bucket,
-        result: (vars as any).result,
-      },
+      data,
       highlightedLineContent: '',
       action,
     });
   };
-
+  
   addStep(2, { k }, 'Initialize frequency map');
   
-  addStep(3, { k, map });
+  addStep(3, { k });
   for(let i=0; i<words.length; i++) {
     const word = words[i];
-    addStep(3, { k, map, i, word }, `Processing word: "${word}"`);
-    const currentCount = map.get(word) || 0;
-    map.set(word, currentCount + 1);
-    addStep(4, { k, map, i, word }, `Frequency of "${word}" is now ${currentCount + 1}`);
+    addStep(3, { k, i, word }, `Processing word: "${word}"`);
+    const currentCount = freqMap.get(word) || 0;
+    freqMap.set(word, currentCount + 1);
+    addStep(4, { k, i, word }, `Frequency of "${word}" is now ${currentCount + 1}`);
   }
 
-  const bucket: string[][] = [];
-  addStep(7, { k, map, bucket }, 'Initialize bucket for frequency sort');
+  addStep(7, { k }, 'Create array from map keys to sort');
+  const keys = Array.from(freqMap.keys());
 
-  addStep(8, { k, map, bucket });
-  for(const [word, freq] of map) {
-    addStep(8, { k, map, bucket, word, freq }, `Processing "${word}" with frequency ${freq}`);
-    addStep(9, { k, map, bucket, word, freq }, `Check if bucket for frequency ${freq} exists`);
-    if(!bucket[freq]) {
-        addStep(10, { k, map, bucket, word, freq }, `Create bucket for frequency ${freq}`);
-        bucket[freq] = []
-    };
-    addStep(12, { k, map, bucket, word, freq }, `Add "${word}" to bucket[${freq}]`);
-    bucket[freq].push(word);
-  }
+  addStep(7, { k, sorted: keys }, 'Sorting words by frequency, then lexicographically');
+  const sorted = keys.sort((a, b) => {
+    const freqA = freqMap.get(a)!;
+    const freqB = freqMap.get(b)!;
+    if (freqA !== freqB) {
+        return freqB - freqA;
+    }
+    return a.localeCompare(b);
+  });
+  addStep(15, { k, sorted }, 'Finished sorting');
 
-  const result: string[] = [];
-  addStep(15, { k, map, bucket, result }, 'Initialize result array');
-
-  addStep(16, { k, map, bucket, result });
-  for(let i=bucket.length-1; i>=0; i--) {
-      addStep(16, { k, i, bucket, result }, `Iterating backwards through buckets. Index: ${i}`);
-      const bucketWords = bucket[i];
-      addStep(17, { k, i, bucket, result, bucketWords }, `Get words from bucket[${i}]`);
-      if(bucketWords){
-          addStep(18, { k, i, bucket, result, bucketWords }, `Bucket not empty. Sorting words lexicographically.`);
-          bucketWords.sort();
-          addStep(19, { k, i, bucket, result, bucketWords });
-          for(let j=0; j<bucketWords.length; j++) {
-              addStep(19, { k, i, j, bucket, result, bucketWords }, `Adding "${bucketWords[j]}" to result.`);
-              result.push(bucketWords[j]);
-              addStep(20, { k, i, j, bucket, result, bucketWords }, `Check if result has ${k} words.`);
-              if(result.length === k) {
-                addStep(20, { k, i, j, bucket, result, bucketWords }, `Result has ${k} words. Returning.`);
-                return { steps: trace, result: result };
-              }
-          }
-      }
-  }
-
-  addStep(25, { k, bucket, result }, 'Return final result');
+  addStep(17, { k, sorted }, `Slice the sorted array to get the top ${k} words`);
+  const result = sorted.slice(0, k);
+  
+  addStep(17, { k, sorted, result }, 'Return final result');
   return { steps: trace, result };
 }
 
@@ -241,8 +213,12 @@ const twoSumCode = `var twoSum = function(nums, target) {
 };`;
 
 function traceTwoSum(input: { nums: number[]; target: number }): ExecutionTrace {
-  const { nums, target } = input;
   const trace: ExecutionStep[] = [];
+  
+  if (!input || !input.nums) {
+    return { steps: trace, result: [] };
+  }
+  const { nums, target } = input;
   const map = new Map<number, number>();
 
   const addStep = (line: number, vars: object, action?: string) => {
@@ -290,10 +266,10 @@ const isValidCode = `var isValid = function(s) {
 
     for (let i = 0; i < s.length; i++) {
         const char = s[i];
-        if (char in mapping) { // is opening bracket
+        if (char in mapping) {
             stack.push(char);
-        } else { // is closing bracket
-            let lastOpen = stack.pop();
+        } else {
+            const lastOpen = stack.pop();
             if (mapping[lastOpen] !== char) {
                 return false;
             }
@@ -328,15 +304,15 @@ function traceIsValid(s: string): ExecutionTrace {
     const char = s[i];
     addStep(5, { i, char, stack }, `Processing character: '${char}'`);
 
-    addStep(7, { i, char, stack }, `Is '${char}' an opening bracket?`);
+    addStep(6, { i, char, stack }, `Is '${char}' an opening bracket?`);
     if (char in mapping) {
-        addStep(8, { i, char, stack }, `It is. Push '${char}' to stack.`);
+        addStep(7, { i, char, stack }, `It is. Push '${char}' to stack.`);
         stack.push(char);
     } else {
         addStep(9, { i, char, stack }, `It is a closing bracket.`);
-        let lastOpen = stack.pop();
+        const lastOpen = stack.pop();
         addStep(10, { i, char, stack, lastOpen }, `Pop from stack. Got '${lastOpen}'.`);
-        addStep(11, { i, char, stack, lastOpen }, `Does mapping['${lastOpen}'] ('${mapping[lastOpen!]}') match '${char}'?`);
+        addStep(11, { i, char, stack, lastOpen }, `Does mapping['${lastOpen}'] ('${mapping[lastOpen!] || 'undefined'}') match '${char}'?`);
         if (mapping[lastOpen!] !== char) {
             addStep(12, { i, char, stack, lastOpen }, 'Mismatch! Return false.');
             return { steps: trace, result: false };
@@ -404,7 +380,7 @@ export const algorithms: Algorithm[] = [
     name: 'Top K Frequent Words',
     language: 'javascript',
     code: topKFrequentCode,
-    complexity: { time: 'O(n log k)', space: 'O(n)' },
+    complexity: { time: 'O(n log n)', space: 'O(n)' },
     defaultInput: '{"words": ["i","love","leetcode","i","love","coding"], "k": 2}',
     traceGenerator: (input: { words: string[]; k: number }) => traceTopKFrequent(input),
   },
