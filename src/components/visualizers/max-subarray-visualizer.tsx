@@ -11,6 +11,14 @@ export function MaxSubarrayVisualizer({ step }: MaxSubarrayVisualizerProps) {
   const { nums } = step.data;
   const { i } = step.variables;
 
+  if (!nums || !Array.isArray(nums)) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <p className="text-muted-foreground">Waiting for array data...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <h3 className="text-sm font-medium text-muted-foreground">Array `nums`</h3>
