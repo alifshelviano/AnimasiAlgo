@@ -16,7 +16,7 @@ export function TopKVisualizer({ step }: TopKVisualizerProps) {
       <div>
         <h3 className="text-sm font-medium text-muted-foreground mb-2">Frequency Map</h3>
         <div className="space-y-2 p-2 rounded-md border max-h-60 overflow-y-auto">
-          {Object.entries(freqMap).map(([key, value]) => (
+          {freqMap && Object.entries(freqMap).map(([key, value]) => (
             <div
               key={key}
               className={cn(
