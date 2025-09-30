@@ -41,7 +41,7 @@ export function TwoSumVisualizer({ step }: TwoSumVisualizerProps) {
       <div>
         <h3 className="text-sm font-medium text-muted-foreground mb-2">Map</h3>
         <div className="flex gap-2 flex-wrap p-2 rounded-md border min-h-[4rem]">
-          {Object.entries(map).map(([key, value]) => (
+          {map && Object.entries(map).map(([key, value]) => (
             <div
               key={key}
               className={cn(
